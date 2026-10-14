@@ -8,7 +8,7 @@ spotless {
 
         // define the steps to apply to those files
         trimTrailingWhitespace()
-        indentWithSpaces()
+        leadingTabsToSpaces(2)
         endWithNewline()
     }
     java {
@@ -18,7 +18,9 @@ spotless {
     kotlin {
         target "**/*.kt"
         trimTrailingWhitespace()
-        ktlint()
+        ktlint().editorConfigOverride([
+            'ktlint_function_naming_ignore_when_annotated_with': 'Composable'
+        ])
         ktfmt()
         endWithNewline()
     }

@@ -1,12 +1,11 @@
-* Support for Android 14.
-* Clipboard support improvements.
-* A few Settings app navigation fixes.
-* Vibration fixes.
-* Suggestions pick and order fixes.
-* Improved pop-up keys order.
-* Gesture-typing improvements.
-* Support for Direct-Boot devices.
-* Reduced installation size (for supporting devices).
-* Updated translations from the community (at crowdin.net).
+Gesture-typing: improved accuracy and performance.
+Support Android 15 16KB memory pages.
+Updated emojis for Android 15+.
+Fixed emoji keyboard crash.
+Better edge-to-edge support.
+Minimum Android 6.0 (API 23) required.
+Bug fixes & stability improvements.
+YABTU.
+Updated translations.
 
-More here: https://github.com/AnySoftKeyboard/AnySoftKeyboard/milestone/94
+More: https://github.com/AnySoftKeyboard/AnySoftKeyboard/milestone/95

@@ -2,7 +2,6 @@ package com.anysoftkeyboard;
 
 import static androidx.test.core.app.ApplicationProvider.getApplicationContext;
 
-import android.annotation.TargetApi;
 import android.app.Application;
 import android.app.Service;
 import android.inputmethodservice.AbstractInputMethodService;
@@ -12,6 +11,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethod;
 import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.InputMethodSubtype;
+import androidx.preference.PreferenceManager;
 import com.anysoftkeyboard.keyboards.AnyKeyboard;
 import com.anysoftkeyboard.keyboards.views.CandidateView;
 import com.anysoftkeyboard.rx.TestRxSchedulers;
@@ -51,7 +51,6 @@ public abstract class AnySoftKeyboardBaseTest {
     return TestableAnySoftKeyboard.class;
   }
 
-  @TargetApi(Build.VERSION_CODES.KITKAT)
   @Before
   public void setUpForAnySoftKeyboardBase() throws Exception {
     final Application application = getApplicationContext();
@@ -101,7 +100,9 @@ public abstract class AnySoftKeyboardBaseTest {
   }
 
   @After
-  public void tearDownForAnySoftKeyboardBase() throws Exception {}
+  public void tearDownForAnySoftKeyboardBase() throws Exception {
+    PreferenceManager.getDefaultSharedPreferences(getApplicationContext()).edit().clear().commit();
+  }
 
   protected final InputMethodManagerShadow getShadowInputMethodManager() {
     return mInputMethodManagerShadow;

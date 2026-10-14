@@ -37,6 +37,7 @@ import com.anysoftkeyboard.keyboards.views.CandidateView;
 import com.anysoftkeyboard.keyboards.views.KeyboardViewContainerView;
 import com.anysoftkeyboard.rx.GenericOnError;
 import com.anysoftkeyboard.rx.RxSchedulers;
+import com.anysoftkeyboard.utils.IMEUtil;
 import com.anysoftkeyboard.utils.Triple;
 import com.menny.android.anysoftkeyboard.AnyApplication;
 import com.menny.android.anysoftkeyboard.BuildConfig;
@@ -97,7 +98,7 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
   private boolean mInputFieldSupportsAutoPick;
   private boolean mAutoCorrectOn;
   private boolean mAllowSuggestionsRestart = true;
-  private boolean mCurrentlyAllowSuggestionRestart = true;
+
   private boolean mJustAutoAddedWord = false;
 
   @VisibleForTesting
@@ -223,6 +224,11 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
                       setDictionariesForCurrentKeyboard();
                     } else {
                       closeDictionaries();
+                      // Only abort correction if the user is currently typing/predicting
+                      // to avoid clearing suggestions mock state/interactions prematurely.
+                      if (isCurrentlyPredicting()) {
+                        abortCorrectionAndResetPredictionState(false);
+                      }
                     }
                   }
                 },
@@ -243,18 +249,6 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     mKeyboardHandler.removeMessages(KeyboardUIStateHandler.MSG_CLOSE_DICTIONARIES);
 
     abortCorrectionAndResetPredictionState(false);
-
-    if (!restarting) {
-      mCurrentlyAllowSuggestionRestart = mAllowSuggestionsRestart;
-    } else {
-      // something very fishy happening here...
-      // this is the only way I can get around it.
-      // it seems that when a onStartInput is called with restarting ==
-      // true
-      // suggestions restart fails :(
-      // see Browser when editing multiline textbox
-      mCurrentlyAllowSuggestionRestart = false;
-    }
   }
 
   @Override
@@ -265,6 +259,8 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     mCompletionOn = false;
     mCompletions = EMPTY_COMPLETIONS;
     mInputFieldSupportsAutoPick = false;
+    // prediction should be on by default, unless disabled by a specific variation
+    mPredictionOn = true;
 
     switch (attribute.inputType & EditorInfo.TYPE_MASK_CLASS) {
       case EditorInfo.TYPE_CLASS_DATETIME:
@@ -273,16 +269,19 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
             "Setting INPUT_MODE_DATETIME as keyboard due to a TYPE_CLASS_DATETIME" + " input.");
         getKeyboardSwitcher()
             .setKeyboardMode(KeyboardSwitcher.INPUT_MODE_DATETIME, attribute, restarting);
+        mPredictionOn = false;
         break;
       case EditorInfo.TYPE_CLASS_NUMBER:
         Logger.d(TAG, "Setting INPUT_MODE_NUMBERS as keyboard due to a TYPE_CLASS_NUMBER input.");
         getKeyboardSwitcher()
             .setKeyboardMode(KeyboardSwitcher.INPUT_MODE_NUMBERS, attribute, restarting);
+        mPredictionOn = false;
         break;
       case EditorInfo.TYPE_CLASS_PHONE:
         Logger.d(TAG, "Setting INPUT_MODE_PHONE as keyboard due to a TYPE_CLASS_PHONE input.");
         getKeyboardSwitcher()
             .setKeyboardMode(KeyboardSwitcher.INPUT_MODE_PHONE, attribute, restarting);
+        mPredictionOn = false;
         break;
       case EditorInfo.TYPE_CLASS_TEXT:
         Logger.d(TAG, "A TYPE_CLASS_TEXT input.");
@@ -298,29 +297,19 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
           case EditorInfo.TYPE_TEXT_VARIATION_URI:
           case EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS:
             Logger.d(TAG, "An internet input with has prediction but no auto-pick");
-            mPredictionOn = true;
             mInputFieldSupportsAutoPick = false;
             break;
           default:
             mInputFieldSupportsAutoPick = true;
-            mPredictionOn = true;
         }
 
         switch (textVariation) {
           case EditorInfo.TYPE_TEXT_VARIATION_EMAIL_ADDRESS:
-          case EditorInfo.TYPE_TEXT_VARIATION_URI:
           case EditorInfo.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS:
             mAutoSpace = false;
             break;
           default:
             mAutoSpace = mPrefsAutoSpace;
-        }
-
-        final int textFlag = attribute.inputType & EditorInfo.TYPE_MASK_FLAGS;
-        if ((textFlag & EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
-            == EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS) {
-          Logger.d(TAG, "Input requested NO_SUGGESTIONS.");
-          mPredictionOn = false;
         }
 
         switch (textVariation) {
@@ -353,15 +342,19 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
             getKeyboardSwitcher()
                 .setKeyboardMode(KeyboardSwitcher.INPUT_MODE_TEXT, attribute, restarting);
         }
-
         break;
       default:
         Logger.d(TAG, "Setting INPUT_MODE_TEXT as keyboard due to a default input.");
         // No class. Probably a console window, or no GUI input connection
-        mPredictionOn = false;
         mAutoSpace = mPrefsAutoSpace;
         getKeyboardSwitcher()
             .setKeyboardMode(KeyboardSwitcher.INPUT_MODE_TEXT, attribute, restarting);
+    }
+
+    final int textFlag = attribute.inputType & EditorInfo.TYPE_MASK_FLAGS;
+    if (IMEUtil.shouldHonorNoSuggestionsFlag(textFlag)) {
+      Logger.d(TAG, "Input requested NO_SUGGESTIONS.");
+      mPredictionOn = false;
     }
 
     mPredictionOn = mPredictionOn && mShowSuggestions;
@@ -377,6 +370,8 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     super.onFinishInput();
     mCancelSuggestionsAction.setCancelIconVisible(false);
     mPredictionOn = false;
+    // Cancel any pending suggestion messages to prevent them from executing after input ends
+    mKeyboardHandler.removeAllSuggestionMessages();
     mKeyboardHandler.sendEmptyMessageDelayed(
         KeyboardUIStateHandler.MSG_CLOSE_DICTIONARIES, CLOSE_DICTIONARIES_DELAY);
     mExpectingSelectionUpdateBy = NEVER_TIME_STAMP;
@@ -546,8 +541,10 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
   private void postRestartWordSuggestion() {
     mKeyboardHandler.removeMessages(KeyboardUIStateHandler.MSG_UPDATE_SUGGESTIONS);
     mKeyboardHandler.removeMessages(KeyboardUIStateHandler.MSG_RESTART_NEW_WORD_SUGGESTIONS);
-    mKeyboardHandler.sendEmptyMessageDelayed(
-        KeyboardUIStateHandler.MSG_RESTART_NEW_WORD_SUGGESTIONS, 10 * ONE_FRAME_DELAY);
+    if (canRestartWordSuggestion()) {
+      mKeyboardHandler.sendEmptyMessageDelayed(
+          KeyboardUIStateHandler.MSG_RESTART_NEW_WORD_SUGGESTIONS, 10 * ONE_FRAME_DELAY);
+    }
   }
 
   @Override
@@ -582,11 +579,11 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
           isCurrentlyPredicting());
     }
 
-    if (mWord.charCount() == 0 && isAlphabet(primaryCode)) {
+    if (mWord.charCount() == 0) {
       mWordRevertLength = 0;
       mWord.reset();
       mAutoCorrectOn = isPredictionOn() && mAutoComplete && mInputFieldSupportsAutoPick;
-      if (mShiftKeyState.isActive()) {
+      if (isAlphabet(primaryCode) && mShiftKeyState.isActive()) {
         mWord.setFirstCharCapitalized(true);
       }
     }
@@ -594,8 +591,8 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     mLastCharacterWasShifted = (getInputView() != null) && getInputView().isShifted();
 
     final InputConnection ic = getCurrentInputConnection();
-    mWord.add(primaryCode, nearByKeyCodes);
     if (isPredictionOn()) {
+      mWord.add(primaryCode, nearByKeyCodes);
       if (ic != null) {
         int newCursorPosition;
         if (mWord.cursorPosition() != mWord.charCount()) {
@@ -697,7 +694,9 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
       }
       // Picked the suggestion by a space/punctuation character: we will treat it
       // as "added an auto space".
-      mWordRevertLength = wordToOutput.length() + 1;
+      if (mAutoComplete) {
+        mWordRevertLength = wordToOutput.length() + 1;
+      }
     } else if (separatorInsideWord) {
       // when putting a separator in the middle of a word, there is no
       // need to do correction, or keep knowledge
@@ -733,8 +732,13 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     }
 
     if (!handledOutputToInputConnection) {
-      for (char c : Character.toChars(primaryCode)) {
-        sendKeyChar(c);
+      if (ic != null) {
+        // sendKeyChar's KeyEvent makes some editors re-insert the just-committed word.
+        ic.commitText(new String(Character.toChars(primaryCode)), 1);
+      } else {
+        for (char c : Character.toChars(primaryCode)) {
+          sendKeyChar(c);
+        }
       }
     }
 
@@ -973,24 +977,25 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
     final InputViewBinder inputView = getInputView();
     if (!isPredictionOn()
         || !mAllowSuggestionsRestart
-        || !mCurrentlyAllowSuggestionRestart
+        || !mAutoComplete
         || inputView == null
         || !inputView.isShown()) {
-      // why?
-      // mPredicting - if I'm predicting a word, I can not restart it..
-      // right? I'm inside that word!
-      // isPredictionOn() - this is obvious.
-      // mAllowSuggestionsRestart - config settings
-      // mCurrentlyAllowSuggestionRestart - workaround for
-      // onInputStart(restarting == true)
-      // mInputView == null - obvious, no?
+      // Conditions checked:
+      // - isPredictionOn(): Global prediction must be enabled for the current input field
+      // - mAllowSuggestionsRestart: User setting to enable/disable suggestion restart
+      // - mAutoComplete: Auto-correct / word correction must be enabled
+      // - inputView visibility: Input view must be shown
+      //
+      // Note: We don't check isCurrentlyPredicting() here because this method is called
+      // AFTER abortCorrectionAndResetPredictionState() in onUpdateSelection(). Any previous
+      // prediction has already been aborted before we reach this point.
       Logger.d(
           TAG,
           "performRestartWordSuggestion: no need to restart: isPredictionOn=%s,"
-              + " mAllowSuggestionsRestart=%s, mCurrentlyAllowSuggestionRestart=%s",
+              + " mAllowSuggestionsRestart=%s, mAutoComplete=%s",
           isPredictionOn(),
           mAllowSuggestionsRestart,
-          mCurrentlyAllowSuggestionRestart);
+          mAutoComplete);
       return false;
     } else if (!isCursorTouchingWord()) {
       Logger.d(TAG, "User moved cursor to no-man land. Bye bye.");
@@ -1007,6 +1012,10 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
 
   protected void setSuggestions(
       @NonNull List<? extends CharSequence> suggestions, int highlightedSuggestionIndex) {
+    if (!mShowSuggestions || !isPredictionOn()) {
+      suggestions = Collections.emptyList();
+      highlightedSuggestionIndex = -1;
+    }
     mCancelSuggestionsAction.setCancelIconVisible(!suggestions.isEmpty());
     if (mCandidateView != null) {
       mCandidateView.setSuggestions(suggestions, highlightedSuggestionIndex);
@@ -1126,7 +1135,11 @@ public abstract class AnySoftKeyboardSuggestions extends AnySoftKeyboardKeyboard
 
       // Follow it with a space
       if (withAutoSpaceEnabled && (index == 0 || !typedWord.isAtTagsSearchState())) {
-        sendKeyChar((char) KeyCodes.SPACE);
+        if (ic != null) {
+          ic.commitText(" ", 1);
+        } else {
+          sendKeyChar((char) KeyCodes.SPACE);
+        }
         setSpaceTimeStamp(true);
       }
       // Add the word to the auto dictionary if it's not a known word

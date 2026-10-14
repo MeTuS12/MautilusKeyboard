@@ -7,7 +7,7 @@ import * as tar from 'tar';
 import { join } from 'path';
 import { setFailed } from '@actions/core';
 import yaml from 'js-yaml';
-import TextFileDiff from 'text-file-diff';
+import { TextFileDiff } from './differ.js';
 
 async function downloadFileToTemp(url: string): Promise<string> {
   const tempFile = join(tmpdir(), `${Math.random().toString(16).substring(2)}_dictionaries.tar.gz`);
@@ -29,7 +29,9 @@ async function downloadFileToTemp(url: string): Promise<string> {
 async function decompressTarGz(tarGzFilePath: string): Promise<string> {
   return new Promise((resolve, reject) => {
     return fs.promises
-      .mkdir(join(tmpdir(), Math.random().toString(16).substring(2)), { recursive: true })
+      .mkdir(join(tmpdir(), Math.random().toString(16).substring(2)), {
+        recursive: true,
+      })
       .then((folder) => {
         if (folder) return folder;
         else throw Error('could not create a folder in tmp-dir');
@@ -50,7 +52,9 @@ async function decompressGz(gzFilePath: string): Promise<string> {
   const targetFilename = gzFilePath.replace(/^.*[\\/]/, '').replace('.gz', '');
   return new Promise((resolve, reject) => {
     return fs.promises
-      .mkdir(join(tmpdir(), Math.random().toString(16).substring(2)), { recursive: true })
+      .mkdir(join(tmpdir(), Math.random().toString(16).substring(2)), {
+        recursive: true,
+      })
       .then((folder) => {
         if (folder) return folder;
         else throw Error('could not create a folder in tmp-dir');
@@ -93,7 +97,6 @@ program.name('update-aosp-dictionaries').description('CLI to update AOSP gz aosp
 
 program
   .command('update')
-  .requiredOption('--repository_root <root_path>', 'Path to the repository root folder')
   .requiredOption('--dictionaries_archive <http_url>', 'URL to download the archive')
   .requiredOption('--dictionaries_mapping <path>', 'Path mapping file')
   .action(async (options) => {
@@ -109,7 +112,7 @@ program
 
     for (const mapping of mappings) {
       const src = `${dictionaries_folder}/${mapping[0]}`;
-      const trgt = `${options.repository_root}/${mapping[1]}`;
+      const trgt = `${process.env.BUILD_WORKSPACE_DIRECTORY}/${mapping[1]}`;
       console.log('********************');
       console.log(` - comparing remote ${src} to local ${trgt}`);
       try {

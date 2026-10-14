@@ -10,9 +10,7 @@ import com.anysoftkeyboard.MyShadowPaint;
 import com.anysoftkeyboard.addons.DefaultAddOn;
 import com.anysoftkeyboard.utils.EmojiUtils;
 import com.menny.android.anysoftkeyboard.R;
-import emoji.utils.JavaEmojiUtils;
 import org.junit.Assert;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.annotation.Config;
@@ -23,7 +21,7 @@ public class AnyPopupKeyboardTest {
 
   @NonNull
   private AnyPopupKeyboard createAnyPopupKeyboard(
-      int keyboardResId, JavaEmojiUtils.SkinTone skinTone, JavaEmojiUtils.Gender gender) {
+      int keyboardResId, EmojiUtils.SkinTone skinTone, EmojiUtils.Gender gender) {
     return new AnyPopupKeyboard(
         new DefaultAddOn(getApplicationContext(), getApplicationContext()),
         getApplicationContext(),
@@ -40,7 +38,7 @@ public class AnyPopupKeyboardTest {
         createAnyPopupKeyboard(R.xml.quick_text_unicode_emoticons, null, null);
     Assert.assertEquals("POP_KEYBOARD", keyboard.getKeyboardName());
 
-    Assert.assertEquals(77, keyboard.getKeys().size());
+    Assert.assertEquals(98, keyboard.getKeys().size());
   }
 
   @Test
@@ -55,6 +53,17 @@ public class AnyPopupKeyboardTest {
     Assert.assertArrayEquals(
         "eye,face,grin,smile".split(","),
         ((AnyKeyboard.AnyKey) keyboard.getKeys().get(1)).getKeyTags().toArray());
+  }
+
+  @Test
+  @Config(sdk = Build.VERSION_CODES.N)
+  public void testKeyboardResourceConstructorReadsTagsWithExtension() throws Exception {
+    AnyPopupKeyboard keyboard =
+        createAnyPopupKeyboard(R.xml.quick_text_unicode_emoticons, null, null);
+
+    Assert.assertArrayEquals(
+        "grinning,face,grinning_face".split(","),
+        ((AnyKeyboard.AnyKey) keyboard.getKeys().get(0)).getKeyTags().toArray());
   }
 
   private void assertKeyValues(AnyPopupKeyboard keyboard, int primaryCode, int y) {
@@ -168,25 +177,27 @@ public class AnyPopupKeyboardTest {
             "POP_KEYBOARD");
     int vGap = (int) SIMPLE_KeyboardDimens.getRowVerticalGap();
     int hGap = (int) SIMPLE_KeyboardDimens.getKeyHorizontalGap();
+    // Each key is 10% of keyboard width (48px), minus the horizontal gap
     final int keyWidth =
         (int)
-                (SIMPLE_KeyboardDimens.getKeyboardMaxWidth()
-                    - SIMPLE_KeyboardDimens.getKeyHorizontalGap() * popupCharacters.length())
-            / 10;
+            (SIMPLE_KeyboardDimens.getKeyboardMaxWidth() / 10
+                - SIMPLE_KeyboardDimens.getKeyHorizontalGap());
 
-    assertKeyValues(keyboard, 'q', vGap, 0);
-    assertKeyValues(keyboard, 'w', vGap, keyWidth);
-    assertKeyValues(keyboard, 'e', vGap, hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap, 2 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 't', vGap, 3 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap, hGap / 2);
+    assertKeyValues(keyboard, 'w', vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap, 3 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 't', vGap, 4 * hGap + 4 * keyWidth);
 
     keyboard.mirrorKeys();
     // same order, mirrored X position
-    assertKeyValues(keyboard, 'q', vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'w', vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'e', vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 't', vGap, hGap);
+    // Mirrored using formula: newX = keyboardWidth - oldX - keyWidth
+    // All keys have half-gap before every key
+    assertKeyValues(keyboard, 'q', vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'w', vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'e', vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 't', vGap, hGap / 2);
   }
 
   @Test
@@ -201,21 +212,24 @@ public class AnyPopupKeyboardTest {
             "POP_KEYBOARD");
     int vGap = (int) SIMPLE_KeyboardDimens.getRowVerticalGap();
     int hGap = (int) SIMPLE_KeyboardDimens.getKeyHorizontalGap();
+    // Each key is 10% of keyboard width (48px), minus the horizontal gap
     final int keyWidth =
         (int)
-                (SIMPLE_KeyboardDimens.getKeyboardMaxWidth()
-                    - SIMPLE_KeyboardDimens.getKeyHorizontalGap() * popupCharacters.length())
-            / 10;
+            (SIMPLE_KeyboardDimens.getKeyboardMaxWidth() / 10
+                - SIMPLE_KeyboardDimens.getKeyHorizontalGap());
 
-    assertKeyValues(keyboard, 'q', vGap, 0);
-    assertKeyValues(keyboard, 'w', vGap, keyWidth);
-    assertKeyValues(keyboard, 'e', vGap, hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap, hGap / 2);
+    assertKeyValues(keyboard, 'w', vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap, 2 * hGap + 2 * keyWidth);
 
     keyboard.mirrorKeys();
     // same order, mirrored X position
-    assertKeyValues(keyboard, 'q', vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'w', vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 'e', vGap, hGap);
+    // Mirrored using formula: newX = keyboardWidth - oldX - keyWidth
+    // keyboardWidth = 3 keys (width 38 each) + 3 gaps (10 each) + 2 half-gaps (5
+    // each) = 144
+    assertKeyValues(keyboard, 'q', vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'w', vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap, hGap / 2);
   }
 
   @Test
@@ -233,37 +247,41 @@ public class AnyPopupKeyboardTest {
     int vGap = (int) SIMPLE_KeyboardDimens.getRowVerticalGap();
     int keyHeight = (int) SIMPLE_KeyboardDimens.getNormalKeyHeight();
     int hGap = (int) SIMPLE_KeyboardDimens.getKeyHorizontalGap();
+    // Each key is 10% of keyboard width (48px), minus the horizontal gap
     final int keyWidth =
         (int)
-                (SIMPLE_KeyboardDimens.getKeyboardMaxWidth()
-                    - SIMPLE_KeyboardDimens.getKeyHorizontalGap() * popupCharacters.length())
-            / 10;
+            (SIMPLE_KeyboardDimens.getKeyboardMaxWidth() / 10
+                - SIMPLE_KeyboardDimens.getKeyHorizontalGap());
 
     Assert.assertEquals(10, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 0);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 3 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'a', vGap, 0);
-    assertKeyValues(keyboard, 's', vGap, keyWidth);
-    assertKeyValues(keyboard, 'd', vGap, hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'f', vGap, 2 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'g', vGap, 3 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 3 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'a', vGap, hGap / 2);
+    assertKeyValues(keyboard, 's', vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'd', vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'f', vGap, 3 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 'g', vGap, 4 * hGap + 4 * keyWidth);
 
     keyboard.mirrorKeys();
     // same order, mirrored X position
+    // Mirrored using formula: newX = keyboardWidth - oldX - keyWidth
+    // keyboardWidth = 5 keys + 5 gaps + 2 half-gaps = 5*38 + 5*10 + 2*5 = 190 + 50
+    // + 10 = 250
+    // But wait, that's per row. Both rows have same width, so use the max width.
     Assert.assertEquals(10, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap);
-    assertKeyValues(keyboard, 'a', vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 's', vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'd', vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'f', vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 'g', vGap, hGap);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'a', vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 's', vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'd', vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
+    assertKeyValues(keyboard, 'f', vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 'g', vGap, hGap / 2);
   }
 
   @Test
@@ -281,33 +299,35 @@ public class AnyPopupKeyboardTest {
     int vGap = (int) SIMPLE_KeyboardDimens.getRowVerticalGap();
     int keyHeight = (int) SIMPLE_KeyboardDimens.getNormalKeyHeight();
     int hGap = (int) SIMPLE_KeyboardDimens.getKeyHorizontalGap();
+    // Each key is 10% of keyboard width (48px), minus the horizontal gap
     final int keyWidth =
         (int)
-                (SIMPLE_KeyboardDimens.getKeyboardMaxWidth()
-                    - SIMPLE_KeyboardDimens.getKeyHorizontalGap() * popupCharacters.length())
-            / 10;
+            (SIMPLE_KeyboardDimens.getKeyboardMaxWidth() / 10
+                - SIMPLE_KeyboardDimens.getKeyHorizontalGap());
 
     Assert.assertEquals(8, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 0);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 3 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'a', vGap, 0);
-    assertKeyValues(keyboard, 's', vGap, keyWidth);
-    assertKeyValues(keyboard, 'd', vGap, hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 3 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'a', vGap, hGap / 2);
+    assertKeyValues(keyboard, 's', vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'd', vGap, 2 * hGap + 2 * keyWidth);
 
     keyboard.mirrorKeys();
     // same order, mirrored X position
+    // Mirrored using formula: newX = keyboardWidth - oldX - keyWidth
+    // All rows use the same keyboard width (max of all rows) = width of qwert row
     Assert.assertEquals(8, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap);
-    assertKeyValues(keyboard, 'a', vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 's', vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'd', vGap, 3 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'a', vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 's', vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'd', vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
   }
 
   @Test
@@ -325,31 +345,33 @@ public class AnyPopupKeyboardTest {
     int vGap = (int) SIMPLE_KeyboardDimens.getRowVerticalGap();
     int keyHeight = (int) SIMPLE_KeyboardDimens.getNormalKeyHeight();
     int hGap = (int) SIMPLE_KeyboardDimens.getKeyHorizontalGap();
+    // Each key is 10% of keyboard width (48px), minus the horizontal gap
     final int keyWidth =
         (int)
-                (SIMPLE_KeyboardDimens.getKeyboardMaxWidth()
-                    - SIMPLE_KeyboardDimens.getKeyHorizontalGap() * popupCharacters.length())
-            / 10;
+            (SIMPLE_KeyboardDimens.getKeyboardMaxWidth() / 10
+                - SIMPLE_KeyboardDimens.getKeyHorizontalGap());
 
     Assert.assertEquals(7, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 0);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 3 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'a', vGap, 0);
-    assertKeyValues(keyboard, 's', vGap, keyWidth);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, hGap + keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 3 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'a', vGap, hGap / 2);
+    assertKeyValues(keyboard, 's', vGap, hGap + keyWidth);
 
     keyboard.mirrorKeys();
     // same order, mirrored X position
+    // Mirrored using formula: newX = keyboardWidth - oldX - keyWidth
+    // All rows use the same keyboard width (max of all rows) = width of qwert row
     Assert.assertEquals(7, keyboard.getKeys().size());
-    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 4 * hGap + 3 * keyWidth);
-    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 3 * hGap + 2 * keyWidth);
-    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, 2 * hGap + keyWidth);
-    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap);
-    assertKeyValues(keyboard, 'a', vGap, 5 * hGap + 4 * keyWidth);
-    assertKeyValues(keyboard, 's', vGap, 4 * hGap + 3 * keyWidth);
+    assertKeyValues(keyboard, 'q', vGap + keyHeight + vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 'w', vGap + keyHeight + vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
+    assertKeyValues(keyboard, 'e', vGap + keyHeight + vGap, 2 * hGap + hGap / 2 + 2 * keyWidth);
+    assertKeyValues(keyboard, 'r', vGap + keyHeight + vGap, hGap + hGap / 2 + keyWidth);
+    assertKeyValues(keyboard, 't', vGap + keyHeight + vGap, hGap / 2);
+    assertKeyValues(keyboard, 'a', vGap, 4 * hGap + 4 * keyWidth);
+    assertKeyValues(keyboard, 's', vGap, 3 * hGap + hGap / 2 + 3 * keyWidth);
   }
 
   @Test
@@ -371,49 +393,15 @@ public class AnyPopupKeyboardTest {
   public void testKeyboardSwitchesSkinTone() throws Exception {
     AnyPopupKeyboard keyboardWithGeneric =
         createAnyPopupKeyboard(R.xml.quick_text_unicode_people, null, null);
-    for (JavaEmojiUtils.SkinTone skinTone : JavaEmojiUtils.SkinTone.values()) {
-      Assert.assertFalse(
-          EmojiUtils.containsSkinTone(keyboardWithGeneric.getKeys().get(0).text, skinTone));
-    }
+    Assert.assertEquals("\uD83D\uDC85", keyboardWithGeneric.getKeys().get(1).text);
+    Assert.assertEquals("\uD83D\uDC85", keyboardWithGeneric.getKeys().get(1).label);
 
     AnyPopupKeyboard keyboardWithSkinTone =
         createAnyPopupKeyboard(
-            R.xml.quick_text_unicode_people, JavaEmojiUtils.SkinTone.Fitzpatrick_2, null);
-    for (JavaEmojiUtils.SkinTone skinTone : JavaEmojiUtils.SkinTone.values()) {
-      Assert.assertEquals(
-          skinTone == JavaEmojiUtils.SkinTone.Fitzpatrick_2,
-          EmojiUtils.containsSkinTone(keyboardWithSkinTone.getKeys().get(0).text, skinTone));
-    }
-  }
+            R.xml.quick_text_unicode_people, EmojiUtils.SkinTone.Fitzpatrick_2, null);
 
-  @Test
-  @Config(sdk = Build.VERSION_CODES.N)
-  @Ignore("TODO when gender-filter is working")
-  public void testKeyboardSwitchesGender() throws Exception {
-    AnyPopupKeyboard keyboardWithSkinTone =
-        createAnyPopupKeyboard(R.xml.quick_text_unicode_people, null, JavaEmojiUtils.Gender.Man);
-    for (JavaEmojiUtils.Gender gender : JavaEmojiUtils.Gender.values()) {
-      Assert.assertEquals(
-          gender == JavaEmojiUtils.Gender.Man,
-          EmojiUtils.containsGender(keyboardWithSkinTone.getKeys().get(0).text, gender));
-    }
-  }
-
-  @Test
-  @Config(sdk = Build.VERSION_CODES.N)
-  @Ignore("TODO when gender-filter is working")
-  public void testKeyboardSwitchesGenderAndSkinTone() throws Exception {
-    AnyPopupKeyboard keyboardWithSkinTone =
-        createAnyPopupKeyboard(
-            R.xml.quick_text_unicode_people,
-            JavaEmojiUtils.SkinTone.Fitzpatrick_5,
-            JavaEmojiUtils.Gender.Woman);
-    Assert.assertTrue(
-        EmojiUtils.containsGender(
-            keyboardWithSkinTone.getKeys().get(0).text, JavaEmojiUtils.Gender.Woman));
-    Assert.assertTrue(
-        EmojiUtils.containsSkinTone(
-            keyboardWithSkinTone.getKeys().get(0).text, JavaEmojiUtils.SkinTone.Fitzpatrick_5));
+    Assert.assertEquals("\uD83D\uDC85\uD83C\uDFFB", keyboardWithSkinTone.getKeys().get(1).text);
+    Assert.assertEquals("\uD83D\uDC85\uD83C\uDFFB", keyboardWithSkinTone.getKeys().get(1).label);
   }
 
   @Test

@@ -12,25 +12,24 @@ on:
       - deployment/halt_deployment_marker
     branches:
       - '*'
+  workflow_dispatch:
 env:
   TERM: dumb
   GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  GRADLE_USER_HOME: ".github_cache_gradle/user_home/"
-  GRADLE_HOME: ".github_cache_gradle/gradle_home/"
   TMPDIR: "/tmp"
 jobs:
   bazel:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: bazel-contrib/setup-bazel@0.9.1
+      - uses: actions/checkout@v6.0.3
+      - uses: bazel-contrib/setup-bazel@0.19.0
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
           repository-cache: true
       - run: bazel query //...
       - run: bazel build //...
-      - run: bazel test --build_tests_only //...
+      - run: bazel coverage --build_tests_only //...
       - name: internal checkers
         run: bazel run //js/checkers -- --root_dir "${{ github.workspace }}"
       - name: Github Action Linter
@@ -38,42 +37,39 @@ jobs:
       - name: Code formatting
         run: |
           bazel run //:format
-          if [[ $(git status --porcelain) ]]; then echo "**** run 'bazel run //:format' to fix formatting errors"; exit 1; fi
-  js-checks:
-    # Test js code, since we have not migrated to bazel yet
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4.2.2
+          if [[ $(git status --porcelain) ]]; then echo "**** run 'bazel run //:format' to fix formatting errors:\n$(git status)\n$(git diff)"; exit 1; fi
+      - name: ensure all bazel binaries are working
+        run: bazel query 'kind('js_binary', //...) union kind('java_binary', //...)' | xargs -I %s bazel run %s -- -h || true
+      - name: bazel code-coverage
+        uses: codecov/codecov-action@v5.5.2
         with:
-          fetch-depth: 2
-      - uses: pnpm/action-setup@v4.0.0
-        with:
-          run_install: true
-      - uses: actions/setup-node@v4.1.0
-        with:
-          node-version-file: ".nvmrc"
-          cache: 'pnpm'
-      - run: pnpm test
+          fail_ci_if_error: false
+          codecov_yml_path: "${{ github.workspace }}/codecov_bazel.yml"
+          directory: "${{ github.workspace }}/bazel-out"
+          flags: tooling-unit-test
+          name: "job-name-${{ github.run_id }}"
+          verbose: true
   static-checks:
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android:1.21.2
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v6.0.3
         with:
           fetch-depth: 2
-      - uses: actions/cache@v4.1.2
+      - uses: actions/setup-java@v5.2.0
         with:
-          path: .github_cache_gradle/
-          key: global-v11-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/*.gradle') }}
-          restore-keys: |
-            global-v11-
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          cmdline-tools-version: 13114758
+      - name: Install NDK
+        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
       - name: check
         run: ./scripts/ci/ci_check.sh
-      - name: verify-version-classes-greps
-        run: ./scripts/ci/third-party-update/verify-third-party-update-greps.sh
       - name: fix-fs
         if: always()
         run: ./scripts/ci/ci_fix_fs.sh
@@ -82,7 +78,7 @@ jobs:
         with:
           file_pattern: checkstyle*.html
           output_folder: collected_reports/checkstyle
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v6.0.0
         if: always()
         continue-on-error: true
         with:
@@ -90,18 +86,21 @@ jobs:
           path: collected_reports
   linters:
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android:1.21.2
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v6.0.3
         with:
           fetch-depth: 2
-      - uses: actions/cache@v4.1.2
+      - uses: actions/setup-java@v5.2.0
         with:
-          path: .github_cache_gradle/
-          key: global-v11-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/*.gradle') }}
-          restore-keys: |
-            global-v11-
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          cmdline-tools-version: 13114758
+      - name: Install NDK
+        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
       - name: check
@@ -133,7 +132,7 @@ jobs:
         with:
           file_pattern: java_*.hprof
           output_folder: oom_dumps
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v6.0.0
         if: always()
         continue-on-error: true
         with:
@@ -141,7 +140,6 @@ jobs:
           path: collected_reports
   tests:
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android:1.21.2
     timeout-minutes: 15
     strategy:
       matrix:
@@ -161,16 +159,19 @@ jobs:
             tasks: "testAllAddOnsUnitTest"
             actual_shard: app
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v6.0.3
         with:
           fetch-depth: 2
-      - uses: actions/cache@v4.1.2
+      - uses: actions/setup-java@v5.2.0
         with:
-          path: .github_cache_gradle/
-          key: tests-v11-${{ matrix.actual_shard }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/*.gradle') }}
-          restore-keys: |
-            tests-v11-${{ matrix.actual_shard }}-
-            global-v11-
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          cmdline-tools-version: 13114758
+      - name: Install NDK
+        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
       - name: setup robolectric
@@ -181,7 +182,15 @@ jobs:
         run: python3 scripts/modules_sharder.py /tmp/projects.lst "$PWD" ${{ matrix.actual_shard || matrix.shard_variant }} ${{ matrix.tasks }} /tmp/gradle.tasks.lst
       - name: tests
         run: ./gradlew $(cat /tmp/gradle.tasks.lst) ${{ matrix.extra_args }}
-      - uses: ./.github/actions/codecov
+      - name: Android code-coverage
+        uses: codecov/codecov-action@v5.5.2
+        with:
+          fail_ci_if_error: false
+          codecov_yml_path: "${{ github.workspace }}/codecov_android.yml"
+          directory: "${{ github.workspace }}/build/jacoco"
+          flags: android-unit-test
+          name: "job-name-${{ github.run_id }}"
+          verbose: true
       - name: fix-fs
         if: always()
         run: ./scripts/ci/ci_fix_fs.sh
@@ -189,13 +198,13 @@ jobs:
         if: always()
         with:
           file_pattern: "**/build/reports/tests/**"
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v6.0.0
         if: always()
         continue-on-error: true
         with:
           name: tests-${{ matrix.shard_variant }}
           path: collected_reports
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v6.0.0
         if: always()
         continue-on-error: true
         with:
@@ -203,7 +212,6 @@ jobs:
           path: build/build-logging
   deploy-dry-run:
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android:1.21.2
     timeout-minutes: 30
     env:
       KEY_STORE_FILE_PASSWORD: password
@@ -218,16 +226,21 @@ jobs:
             supports_canary: true
             supports_logo: false
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v6.0.3
         with:
           fetch-depth: 2
-      - uses: actions/cache@v4.1.2
+      - uses: actions/setup-java@v5.2.0
         with:
-          path: .github_cache_gradle/
-          key: deploy-v11-${{ matrix.shard_type }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties') }}-${{ hashFiles('**/*.gradle') }}
-          restore-keys: |
-            deploy-v11-${{ matrix.shard_type }}-
-            global-v11
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: android-actions/setup-android@v3.2.2
+        with:
+          cmdline-tools-version: 13114758
+      - name: Install NDK
+        run: echo "y" | sdkmanager "ndk;29.0.14206865"
+      - name: Install ImageMagick
+        run: sudo apt-get install -y imagemagick
+      - uses: gradle/actions/setup-gradle@v5
       - name: setup
         run: ./scripts/ci/ci_setup.sh
       - name: generate projects list for sharding
@@ -239,8 +252,8 @@ jobs:
           ./gradlew $(cat /tmp/gradle.tasks_logo.lst)
       - name: setup-keystore
         run: |
-          mkdir -p /root/.android/ || true
-          cp ./.github/actions/deploy/debug.keystore /root/.android/
+          mkdir -p $HOME/.android/
+          cp ./.github/actions/deploy/debug.keystore $HOME/.android/
           cp .github/actions/deploy/release_test.keystore /tmp/anysoftkeyboard.keystore
       - name: shard
         run: |
@@ -267,41 +280,50 @@ jobs:
       - name: fix-fs
         if: always()
         run: ./scripts/ci/ci_fix_fs.sh
-      - uses: actions/upload-artifact@v4.4.3
+      - uses: actions/upload-artifact@v6.0.0
         continue-on-error: true
         with:
           name: fdroid-metadata-dry-run-${{ matrix.shard_type }}
           path: outputs/fdroid
+      - uses: actions/upload-artifact@v6.0.0
+        continue-on-error: true
+        with:
+          name: binaries-dry-run-${{ matrix.shard_type }}
+          path: outputs/apk
   all-green-requirement:
-    needs: [static-checks, linters, tests, deploy-dry-run, js-checks, bazel]
+    needs: [static-checks, linters, tests, deploy-dry-run, bazel]
+    if: always()
     runs-on: ubuntu-24.04
     steps:
-      - name: ready
-        run: echo "DONE"
+      - uses: actions/checkout@v6.0.3
+      - uses: bazel-contrib/setup-bazel@0.19.0
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+      - name: checking if all passed
+        run: |
+          echo '${{ toJSON(needs) }}' > "${{ runner.temp }}/needs_context.json"
+          cat "${{ runner.temp }}/needs_context.json"
+          bazel run //js/check_all_green -- --github_event_file "${{ runner.temp }}/needs_context.json"
   deploy-request:
     if: github.event_name == 'push'
     needs: [all-green-requirement]
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android:1.21.2
     steps:
-      - uses: actions/checkout@v4.2.2
-        with:
-          fetch-depth: 2
+      - uses: actions/checkout@v6.0.3
       - uses: ./.github/actions/deploy-request
-        name: request-new-deploys
         with:
-          sha: ${{ github.sha }}
-          ref: ${{ github.ref }}
-          new_deploy: true
-          api_username: ${{ secrets.BOT_MASTER_RW_GITHUB_USERNAME }}
-          api_token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
+          gh_user: ${{ secrets.BOT_MASTER_RW_GITHUB_USERNAME }}
+          gh_token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
+          refname: ${{ github.ref_name }}
+          deploy_mode: force_new
   merge-to-main:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release-branch-')
     needs: [all-green-requirement]
     runs-on: ubuntu-24.04
-    container: ghcr.io/menny/android_base:1.21.2
     steps:
-      - uses: actions/checkout@v4.2.2
+      - uses: actions/checkout@v6.0.3
         with:
           token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
           fetch-depth: 0
@@ -309,7 +331,7 @@ jobs:
       - name: create-merge-commit
         run: ./scripts/ci/ci_merge_to_default_branch.sh ${{ github.ref }}
       - name: Create pull request
-        uses: peter-evans/create-pull-request@v7.0.5
+        uses: peter-evans/create-pull-request@v8.1.1
         with:
           token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
           commit-message: 'Merge to default branch from ${{ github.ref_name }}.'

@@ -2,12 +2,15 @@
 name: update-aosp-dictionaries
 on:
   schedule:
-    - cron: '30 09 * * 5'
+    - cron: '30 09 1,15 * *'
   push:
     branches:
       - main
     paths:
       - '.github/workflows/update_aosp_dictionaries.yml'
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 env:
   TERM: dumb
   TMPDIR: "/tmp"
@@ -15,8 +18,10 @@ jobs:
   aosp-dictionaries-update:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: bazel-contrib/setup-bazel@0.9.1
+      - uses: actions/checkout@v6.0.3
+        with:
+          token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
+      - uses: bazel-contrib/setup-bazel@0.19.0
         with:
           bazelisk-cache: true
           disk-cache: ${{ github.workflow }}
@@ -26,13 +31,15 @@ jobs:
       - name: update AOSP dictionaries
         run: |
           bazel run //js/update_aosp_dictionaries -- update \
-            --repository_root "${PWD}" \
             --dictionaries_archive https://android.googlesource.com/platform/packages/inputmethods/LatinIME/+archive/refs/heads/main/dictionaries.tar.gz \
             --dictionaries_mapping "${PWD}/js/update_aosp_dictionaries/aosp_mapping.yml"
       - name: update LineageOS dictionaries
-        run: "bazel run //js/update_aosp_dictionaries -- update \n  --repository_root \"${PWD}\" \\\n  --dictionaries_archive https://github.com/LineageOS/android_packages_inputmethods_LatinIME/archive/refs/heads/lineage-21.0.tar.gz \\\n  --dictionaries_mapping \"${PWD}/js/update_aosp_dictionaries/lineage_mapping.yml\"\n"
+        run: |
+          bazel run //js/update_aosp_dictionaries -- update \
+            --dictionaries_archive https://github.com/LineageOS/android_packages_inputmethods_LatinIME/archive/refs/heads/lineage-22.2.tar.gz \
+            --dictionaries_mapping "${PWD}/js/update_aosp_dictionaries/lineage_mapping.yml"
       - name: Create pull request
-        uses: peter-evans/create-pull-request@v7.0.5
+        uses: peter-evans/create-pull-request@v8.1.1
         with:
           token: ${{ secrets.BOT_MASTER_RW_GITHUB_TOKEN }}
           commit-message: 'Automated AOSP Dictionaries Update'

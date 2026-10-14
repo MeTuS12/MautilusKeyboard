@@ -97,13 +97,13 @@
                     android:resource="@xml/shortcuts" />
         </activity>
         <activity
-                android:name="com.anysoftkeyboard.ui.settings.MainSettingsActivity"
-                android:icon="@mipmap/ic_launcher"
-                android:label="@string/ime_name"
-                android:launchMode="singleTask"
-                android:roundIcon="@mipmap/ic_launcher_round"
-                android:theme="@style/Theme.AskApp"
-                android:windowSoftInputMode="adjustPan" />
+            android:name="com.anysoftkeyboard.ui.settings.MainSettingsActivity"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/ime_name"
+            android:launchMode="singleTask"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:theme="@style/Theme.AskApp.NoTitle.NoActionBar"
+            android:windowSoftInputMode="adjustPan" />
         <activity
                 android:name="com.anysoftkeyboard.ui.settings.setup.SetupWizardActivity"
                 android:icon="@mipmap/ic_launcher"
