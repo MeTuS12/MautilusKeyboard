@@ -10,13 +10,7 @@
         android:orientation="vertical"
         android:padding="@dimen/global_content_padding_side">
 
-        <TextView
-            style="@style/Ask.Text.Large.Bold"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingBottom="16dp"
-            android:text="@string/emboard_onboarding_title" />
+        <!-- Title is shown by the activity label (action bar). -->
 
         <!-- Step 1: informed consent -->
         <LinearLayout

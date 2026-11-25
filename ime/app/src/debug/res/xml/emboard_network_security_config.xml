@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DEBUG/allAddOns build only (overrides src/main/res/xml/emboard_network_security_config.xml).
+  Trusts the self-signed certificate of the EMData QA server (CN/SAN 34.175.130.134,
+  SHA-256 20:EF:C2:D4:7F:E9:35:3C:D9:B0:63:45:1D:8B:38:CA:D0:E0:E8:0A:57:6A:65:8D:3F:2D:A2:68:51:B1:6A:71,
+  valid until 2026-12-14) for that host only. Release builds never contain this file or the cert.
+  Replace raw/emd_qa_cert.pem when the QA certificate is renewed.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">34.175.130.134</domain>
+        <trust-anchors>
+            <certificates src="@raw/emd_qa_cert" />
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
