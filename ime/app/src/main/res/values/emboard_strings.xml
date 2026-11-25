@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- PENDING QA/DPO: replace with the official EMBoard privacy policy URL before release. -->
+    <string name="emboard_privacy_policy_url" translatable="false">https://mautilus.org/</string>
+
+    <string name="emboard_onboarding_title">EMBoard – data collection</string>
+    <string name="emboard_consent_heading">Information and consent</string>
+    <string name="emboard_consent_text">EMBoard is a keyboard that collects, in the background, interaction metrics (time and number of key presses, characters added or removed) and step counts, and sends them to Mautilus EMData for the study you take part in.\n\nEMBoard never stores or sends the content you type (words, passwords, messages).\n\nData are associated with a pseudonymous key, not with your name. You can withdraw your consent at any time from this screen; collection stops and local data are deleted.</string>
+    <string name="emboard_consent_policy_link">Read the privacy and data-collection policy</string>
+    <string name="emboard_consent_checkbox">I have read the information and I agree to the collection and transmission of these data</string>
+    <string name="emboard_consent_accept">Accept and continue</string>
+    <string name="emboard_consent_required">Without your consent EMBoard does not collect or send any data.</string>
+
+    <string name="emboard_register_heading">Device registration</string>
+    <string name="emboard_register_intro">Enter the data provided by your study team. They are needed to register this device in EMData.</string>
+    <string name="emboard_register_study">Study</string>
+    <string name="emboard_register_doctor">Doctor</string>
+    <string name="emboard_register_participant">Participant reference</string>
+    <string name="emboard_register_emca_key">EMCare key detected: %1$s</string>
+    <string name="emboard_register_button">Register device</string>
+    <string name="emboard_register_in_progress">Registering…</string>
+    <string name="emboard_register_missing_fields">All fields are required.</string>
+    <string name="emboard_register_failed">Registration failed (%1$s). Check your connection and try again.</string>
+    <string name="emboard_register_not_configured">EMData endpoint is not configured in this build.</string>
+
+    <string name="emboard_status_heading">Device registered</string>
+    <string name="emboard_status_key_label">Assigned key</string>
+    <string name="emboard_status_key_help">Give this key to your study team so an administrator can validate it.</string>
+    <string name="emboard_status_device_id">Device ID: %1$s</string>
+    <string name="emboard_status_state">Status: %1$s</string>
+    <string name="emboard_status_pending">pending validation</string>
+    <string name="emboard_status_validated">validated</string>
+    <string name="emboard_status_blocked">blocked by the administrator – data are not sent</string>
+    <string name="emboard_status_copy">Copy key</string>
+    <string name="emboard_status_copied">Key copied</string>
+    <string name="emboard_status_continue">Continue</string>
+    <string name="emboard_status_withdraw">Withdraw consent</string>
+    <string name="emboard_withdraw_confirm">Data collection will stop and data stored on this device will be deleted. Data already sent are not deleted from EMData by this action. Continue?</string>
+    <string name="emboard_withdraw_yes">Withdraw</string>
+    <string name="emboard_withdraw_no">Cancel</string>
+    <string name="emboard_menu_device">EMData device</string>
+</resources>

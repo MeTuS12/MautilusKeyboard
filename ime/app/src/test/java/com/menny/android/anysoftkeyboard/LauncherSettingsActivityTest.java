@@ -13,7 +13,10 @@ import com.anysoftkeyboard.AnySoftKeyboardRobolectricTestRunner;
 import com.anysoftkeyboard.ui.settings.MainSettingsActivity;
 import com.anysoftkeyboard.ui.settings.setup.SetupSupport;
 import com.anysoftkeyboard.ui.settings.setup.SetupWizardActivity;
+import com.mautilus.emcare.EmdOnboardingActivity;
+import com.mautilus.emcare.EmdTestSupport;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -23,6 +26,28 @@ import org.robolectric.android.controller.ActivityController;
 
 @RunWith(AnySoftKeyboardRobolectricTestRunner.class)
 public class LauncherSettingsActivityTest {
+
+  @Before
+  public void setUpEmboardOnboarding() throws Exception {
+    // Existing ASK routing applies once EMBoard consent + EMData registration are done.
+    EmdTestSupport.completeOnboarding(getApplicationContext());
+  }
+
+  @Test
+  public void testOnCreateRedirectsToEmboardOnboardingWhenIncomplete() throws Exception {
+    EmdTestSupport.reset(getApplicationContext());
+    try (ActivityController<LauncherSettingsActivity> controller =
+        Robolectric.buildActivity(LauncherSettingsActivity.class)) {
+      controller.create().resume();
+      Intent started =
+          Shadows.shadowOf((Application) getApplicationContext()).getNextStartedActivity();
+      Assert.assertNotNull(started);
+      Assert.assertEquals(
+          new ComponentName(getApplicationContext(), EmdOnboardingActivity.class),
+          started.getComponent());
+      Assert.assertTrue(started.getBooleanExtra(EmdOnboardingActivity.EXTRA_CONTINUE_TO_APP, false));
+    }
+  }
 
   @Test
   public void testOnCreateWhenASKNotEnabled() throws Exception {

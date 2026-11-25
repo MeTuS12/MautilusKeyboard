@@ -26,6 +26,7 @@ import com.anysoftkeyboard.ui.settings.MainSettingsActivity;
 import com.anysoftkeyboard.ui.settings.setup.SetupSupport;
 import com.anysoftkeyboard.ui.settings.setup.SetupWizardActivity;
 import com.mautilus.emcare.ActionTracker;
+import com.mautilus.emcare.EmdOnboardingActivity;
 
 /*
  * Why is this class exists?
@@ -59,7 +60,10 @@ public class LauncherSettingsActivity extends Activity {
         if (mLaunched) {
             finish();
         } else {
-            if (SetupSupport.isThisKeyboardEnabled(getApplication())) {
+            // EMBoard: consent + EMData registration come first (data capture is blocked until then).
+            if (EmdOnboardingActivity.redirectIfIncomplete(this)) {
+                // onboarding continues to the regular flow when completed
+            } else if (SetupSupport.isThisKeyboardEnabled(getApplication())) {
                 startActivity(new Intent(this, MainSettingsActivity.class));
             } else {
                 startActivity(new Intent(this, SetupWizardActivity.class));

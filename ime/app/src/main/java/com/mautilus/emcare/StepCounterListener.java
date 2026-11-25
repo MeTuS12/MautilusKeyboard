@@ -1,9 +1,7 @@
 package com.mautilus.emcare;
 
 import android.app.Service;
-import android.content.ContentValues;
 import android.content.Intent;
-import android.database.sqlite.SQLiteDatabase;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -12,11 +10,8 @@ import android.os.Binder;
 import android.os.IBinder;
 import android.util.Log;
 
-import com.mautilus.emcare.entity.Action;
 import com.menny.android.anysoftkeyboard.BuildConfig;
 
-import java.util.Calendar;
-import java.util.Date;
 
 
 /**
@@ -113,19 +108,8 @@ public class StepCounterListener extends Service implements SensorEventListener 
 
             int steps = (int) event.values[0];
 
-            SQLiteDatabase db = DatabaseConnection.getDatabase(getApplicationContext());
-
-            ContentValues values = new ContentValues();
-
-            values.put(Action.FIELD_ADDED_NAME, steps);
-            values.put(Action.FIELD_TYPE_NAME, TYPE_STEPS);
-
-            // Ponemos el tiempo según corresponda.
-            Calendar nowInstance = Calendar.getInstance();
-            Date currentTimeMin = nowInstance.getTime();
-            values.put(Action.FIELD_TIME_NAME, currentTimeMin.getTime());
-
-            db.insert(Action.TABLE_NAME, Action.FIELD_ID_NAME, values);
+            EventPersistor.log(getApplicationContext(), TYPE_STEPS,
+                    System.currentTimeMillis(), steps, null);
 
         } else {
             if (BuildConfig.DEBUG) Log.i(TAG, "probably not a real value: " + event.values[0]);

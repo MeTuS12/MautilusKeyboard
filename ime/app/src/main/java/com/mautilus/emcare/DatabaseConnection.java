@@ -3,15 +3,17 @@ package com.mautilus.emcare;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 
-public class DatabaseConnection {
+public final class DatabaseConnection {
+    public static final String DATABASE_NAME = "db_em_local";
+    private static final int VERSION = 2;
+    private static SQLiteHelper helper;
 
-    public final static String DATABASE_NAME = "db_em_local";
+    private DatabaseConnection() {}
 
-    private final static int version = 1;
-
-    static SQLiteDatabase getDatabase(Context context) {
-        SQLiteHelper conn = new SQLiteHelper(context, DATABASE_NAME, null, version);
-        return conn.getWritableDatabase();
+    static synchronized SQLiteDatabase getDatabase(Context context) {
+        if (helper == null) {
+            helper = new SQLiteHelper(context.getApplicationContext(), DATABASE_NAME, null, VERSION);
+        }
+        return helper.getWritableDatabase();
     }
-
 }

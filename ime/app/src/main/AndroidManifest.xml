@@ -36,6 +36,7 @@
             android:installLocation="internalOnly"
             android:label="@string/ime_name"
             android:usesCleartextTraffic="true"
+            android:networkSecurityConfig="@xml/emboard_network_security_config"
             android:restoreAnyVersion="true"
             android:fullBackupOnly="true"
             android:allowBackup="true"
@@ -53,6 +54,13 @@
         <service
                 android:name="com.mautilus.emcare.StepCounterListener"
                 android:label="Step counter listener" />
+
+        <!-- EMBoard onboarding: informed consent, EMData registration and assigned key -->
+        <activity
+                android:name="com.mautilus.emcare.EmdOnboardingActivity"
+                android:exported="false"
+                android:label="@string/emboard_onboarding_title"
+                android:theme="@style/Theme.AskApp" />
 
         <!-- this is the IME with the pointer to the settings ui (xml/method) -->
         <service

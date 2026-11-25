@@ -196,6 +196,25 @@ public class MainSettingsActivity extends AppCompatActivity {
         requestCode, permissions, grantResults, this);
   }
 
+  // EMBoard: access to consent, EMData registration status and the assigned key.
+  private static final int MENU_EMBOARD_DEVICE = 0x4d42;
+
+  @Override
+  public boolean onCreateOptionsMenu(android.view.Menu menu) {
+    menu.add(android.view.Menu.NONE, MENU_EMBOARD_DEVICE, android.view.Menu.NONE,
+            R.string.emboard_menu_device);
+    return super.onCreateOptionsMenu(menu);
+  }
+
+  @Override
+  public boolean onOptionsItemSelected(@NonNull android.view.MenuItem item) {
+    if (item.getItemId() == MENU_EMBOARD_DEVICE) {
+      startActivity(com.mautilus.emcare.EmdOnboardingActivity.createIntent(this, false));
+      return true;
+    }
+    return super.onOptionsItemSelected(item);
+  }
+
   @Override
   public void setTitle(CharSequence title) {
     mTitle = title;

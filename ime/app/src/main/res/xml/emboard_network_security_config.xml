@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  EMBoard network security configuration.
+  - base-config keeps the previous behaviour of android:usesCleartextTraffic="true" for
+    inherited AnySoftKeyboard features; EMData traffic is HTTPS-only (enforced in EmdConfig).
+  - debug-overrides apply ONLY to debuggable builds: they trust user-installed CAs so testers can
+    install the certificate of the EMData QA server (accessed by IP). Release builds ignore it.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

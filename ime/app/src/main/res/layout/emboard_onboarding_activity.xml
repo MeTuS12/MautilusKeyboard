@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/global_content_padding_side">
+
+        <TextView
+            style="@style/Ask.Text.Large.Bold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingBottom="16dp"
+            android:text="@string/emboard_onboarding_title" />
+
+        <!-- Step 1: informed consent -->
+        <LinearLayout
+            android:id="@+id/emboard_consent_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Ask.Text.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/emboard_consent_heading" />
+
+            <TextView
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/emboard_consent_text" />
+
+            <TextView
+                android:id="@+id/emboard_consent_policy_link"
+                style="@style/Ask.Text.Link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:padding="8dp"
+                android:text="@string/emboard_consent_policy_link" />
+
+            <CheckBox
+                android:id="@+id/emboard_consent_checkbox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/emboard_consent_checkbox" />
+
+            <TextView
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:text="@string/emboard_consent_required" />
+
+            <Button
+                android:id="@+id/emboard_consent_accept"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:enabled="false"
+                android:text="@string/emboard_consent_accept" />
+        </LinearLayout>
+
+        <!-- Step 2: EMData registration with initial data -->
+        <LinearLayout
+            android:id="@+id/emboard_register_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Ask.Text.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/emboard_register_heading" />
+
+            <TextView
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/emboard_register_intro" />
+
+            <EditText
+                android:id="@+id/emboard_register_study"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/emboard_register_study"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLength="200" />
+
+            <EditText
+                android:id="@+id/emboard_register_doctor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/emboard_register_doctor"
+                android:importantForAutofill="no"
+                android:inputType="textPersonName"
+                android:maxLength="200" />
+
+            <EditText
+                android:id="@+id/emboard_register_participant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/emboard_register_participant"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLength="200" />
+
+            <TextView
+                android:id="@+id/emboard_register_emca_key"
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/emboard_register_error"
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:textColor="#bf2600"
+                android:visibility="gone" />
+
+            <Button
+                android:id="@+id/emboard_register_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:text="@string/emboard_register_button" />
+        </LinearLayout>
+
+        <!-- Step 3: assigned key and status -->
+        <LinearLayout
+            android:id="@+id/emboard_status_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                style="@style/Ask.Text.Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/emboard_status_heading" />
+
+            <TextView
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="16dp"
+                android:text="@string/emboard_status_key_label" />
+
+            <TextView
+                android:id="@+id/emboard_status_key"
+                style="@style/Ask.Text.Large.Bold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:padding="8dp"
+                android:textIsSelectable="true"
+                android:typeface="monospace" />
+
+            <TextView
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/emboard_status_key_help" />
+
+            <TextView
+                android:id="@+id/emboard_status_device_id"
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="8dp"
+                android:textIsSelectable="true" />
+
+            <TextView
+                android:id="@+id/emboard_status_state"
+                style="@style/Ask.Text.Normal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <Button
+                android:id="@+id/emboard_status_copy"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:text="@string/emboard_status_copy" />
+
+            <Button
+                android:id="@+id/emboard_status_continue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:text="@string/emboard_status_continue" />
+
+            <TextView
+                android:id="@+id/emboard_status_withdraw"
+                style="@style/Ask.Text.Link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="24dp"
+                android:padding="8dp"
+                android:text="@string/emboard_status_withdraw" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

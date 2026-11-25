@@ -18,6 +18,12 @@ public class Action {
     public static final String FIELD_TIME_START_NAME = "em_time_start";
     public static final String FIELD_ADDED_NAME = "em_added_count";
     public static final String FIELD_REMOVED_NAME = "em_removed_count";
+    public static final String FIELD_SYNC_STATUS = "sync_status";
+    public static final String FIELD_SENT_AT = "sent_at";
+    public static final String FIELD_BATCH_ID = "batch_id";
+    public static final String STATUS_PENDING = "PENDING";
+    public static final String STATUS_IN_FLIGHT = "IN_FLIGHT";
+    public static final String STATUS_SENT = "SENT";
     public static final String CREATE_TABLE = "CREATE TABLE "
             + TABLE_NAME + " ("
             + FIELD_ID_NAME + " INTEGER PRIMARY KEY, "
@@ -25,7 +31,10 @@ public class Action {
             + FIELD_ADDED_NAME + " INTEGER, "
             + FIELD_REMOVED_NAME + " INTEGER, "
             + FIELD_TIME_START_NAME + " INTEGER, "
-            + FIELD_TIME_NAME + " INTEGER);";
+            + FIELD_TIME_NAME + " INTEGER, "
+            + FIELD_SYNC_STATUS + " TEXT NOT NULL DEFAULT 'PENDING', "
+            + FIELD_SENT_AT + " INTEGER, "
+            + FIELD_BATCH_ID + " TEXT);";
 
     public Integer getId() {
         return id;

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emboard_onboarding_title">EMBoard – recogida de datos</string>
+    <string name="emboard_consent_heading">Información y consentimiento</string>
+    <string name="emboard_consent_text">EMBoard es un teclado que recoge, en segundo plano, métricas de interacción (momento y número de pulsaciones, caracteres añadidos o borrados) y el número de pasos, y las envía a Mautilus EMData para el estudio en el que participas.\n\nEMBoard nunca guarda ni envía el contenido que escribes (palabras, contraseñas, mensajes).\n\nLos datos se asocian a una clave seudónima, no a tu nombre. Puedes retirar tu consentimiento en cualquier momento desde esta pantalla; la recogida se detiene y se borran los datos locales.</string>
+    <string name="emboard_consent_policy_link">Leer la política de privacidad y recogida de datos</string>
+    <string name="emboard_consent_checkbox">He leído la información y acepto la recogida y el envío de estos datos</string>
+    <string name="emboard_consent_accept">Aceptar y continuar</string>
+    <string name="emboard_consent_required">Sin tu consentimiento EMBoard no recoge ni envía ningún dato.</string>
+
+    <string name="emboard_register_heading">Registro del dispositivo</string>
+    <string name="emboard_register_intro">Introduce los datos que te ha dado el equipo del estudio. Son necesarios para registrar este dispositivo en EMData.</string>
+    <string name="emboard_register_study">Estudio</string>
+    <string name="emboard_register_doctor">Médico</string>
+    <string name="emboard_register_participant">Referencia del participante</string>
+    <string name="emboard_register_emca_key">Clave de EMCare detectada: %1$s</string>
+    <string name="emboard_register_button">Registrar dispositivo</string>
+    <string name="emboard_register_in_progress">Registrando…</string>
+    <string name="emboard_register_missing_fields">Todos los campos son obligatorios.</string>
+    <string name="emboard_register_failed">No se pudo registrar (%1$s). Comprueba la conexión y vuelve a intentarlo.</string>
+    <string name="emboard_register_not_configured">El servidor EMData no está configurado en esta versión.</string>
+
+    <string name="emboard_status_heading">Dispositivo registrado</string>
+    <string name="emboard_status_key_label">Clave asignada</string>
+    <string name="emboard_status_key_help">Facilita esta clave al equipo del estudio para que un administrador la valide.</string>
+    <string name="emboard_status_device_id">ID de dispositivo: %1$s</string>
+    <string name="emboard_status_state">Estado: %1$s</string>
+    <string name="emboard_status_pending">pendiente de validación</string>
+    <string name="emboard_status_validated">validado</string>
+    <string name="emboard_status_blocked">bloqueado por el administrador – no se envían datos</string>
+    <string name="emboard_status_copy">Copiar clave</string>
+    <string name="emboard_status_copied">Clave copiada</string>
+    <string name="emboard_status_continue">Continuar</string>
+    <string name="emboard_status_withdraw">Retirar consentimiento</string>
+    <string name="emboard_withdraw_confirm">Se detendrá la recogida y se borrarán los datos guardados en este dispositivo. Esta acción no borra de EMData los datos ya enviados. ¿Continuar?</string>
+    <string name="emboard_withdraw_yes">Retirar</string>
+    <string name="emboard_withdraw_no">Cancelar</string>
+    <string name="emboard_menu_device">Dispositivo EMData</string>
+</resources>

@@ -21,6 +21,12 @@ android {
         println 'crash report email is: ' + support_email_address
 
         buildConfigField "String", "CRASH_REPORT_EMAIL_ADDRESS", '"' + support_email_address + '"'
+
+        // EMData v1.0 endpoint (HTTPS). Production URL pending: pass -PemdBaseUrl=https://...
+        // An empty value disables registration and transmission (fail closed).
+        buildConfigField "String", "EMD_BASE_URL", '"' + (project.findProperty('emdBaseUrl') ?: '') + '"'
+
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
     buildTypes {
@@ -70,6 +76,8 @@ android {
 
         debug {
             buildConfigField("boolean", "TESTING_BUILD", "true")
+            // EMData QA environment unless overridden with -PemdBaseUrlQa=https://...
+            buildConfigField "String", "EMD_BASE_URL", '"' + (project.findProperty('emdBaseUrlQa') ?: 'https://34.175.130.134') + '"'
         }
 
         canary {
@@ -87,6 +95,7 @@ android {
 
         allAddOns {
             buildConfigField("boolean", "TESTING_BUILD", "true")
+            buildConfigField "String", "EMD_BASE_URL", '"' + (project.findProperty('emdBaseUrlQa') ?: 'https://34.175.130.134') + '"'
         }
     }
 }
@@ -148,6 +157,8 @@ dependencies {
     testImplementation libs.simpleprovider
     testImplementation libs.androidx.test.junit
 
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
 
 
     //allAddOns have all the add-ons packs as dependencies
