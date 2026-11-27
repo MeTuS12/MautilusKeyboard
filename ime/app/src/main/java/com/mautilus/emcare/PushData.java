@@ -92,6 +92,10 @@ public final class PushData {
             Log.i(TAG, "No user consent; nothing is transmitted");
             return;
         }
+        // Never transmit events captured before the current consent (e.g. rows kept from a
+        // previous app version or installation that had no consent gate).
+        int purged = purgeEventsBeforeConsent(db, store.consentAcceptedAt());
+        if (purged > 0) Log.i(TAG, "Discarded " + purged + " events captured before consent");
         long now = System.currentTimeMillis();
         if (store.isBlocked(now)) {
             Log.w(TAG, "Device blocked by EMD administrator; events retained");
@@ -197,6 +201,23 @@ public final class PushData {
             }
         }
         return event;
+    }
+
+    /**
+     * Deletes every not-yet-acknowledged event whose timestamp is missing or earlier than the
+     * consent acceptance time. Returns the number of deleted rows.
+     */
+    static int purgeEventsBeforeConsent(SQLiteDatabase db, long consentAcceptedAt) {
+        return db.delete(Action.TABLE_NAME, Action.FIELD_SYNC_STATUS + "<>? AND ("
+                        + Action.FIELD_TIME_NAME + " IS NULL OR CAST(" + Action.FIELD_TIME_NAME
+                        + " AS INTEGER)<?)",
+                new String[]{Action.STATUS_SENT, Long.toString(consentAcceptedAt)});
+    }
+
+    /** Called when consent is accepted: discards events captured before that moment. */
+    public static void purgeEventsBeforeConsent(Context context, long consentAcceptedAt) {
+        int purged = purgeEventsBeforeConsent(DatabaseConnection.getDatabase(context), consentAcceptedAt);
+        if (purged > 0) Log.i(TAG, "Discarded " + purged + " events captured before consent");
     }
 
     /** Deletes every locally stored event (used on consent withdrawal). */

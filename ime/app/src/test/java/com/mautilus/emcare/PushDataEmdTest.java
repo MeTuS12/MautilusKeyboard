@@ -118,8 +118,8 @@ public class PushDataEmdTest {
     @Test public void payloadUsesEmdSchemaWithNumericValues() throws Exception {
         ContentValues values = new ContentValues();
         values.put(Action.FIELD_TYPE_NAME, 3);
-        values.put(Action.FIELD_TIME_NAME, 2000L);
-        values.put(Action.FIELD_TIME_START_NAME, 1000L);
+        values.put(Action.FIELD_TIME_NAME, 1_800_000_002_000L);
+        values.put(Action.FIELD_TIME_START_NAME, 1_800_000_001_000L);
         values.put(Action.FIELD_ADDED_NAME, 42);
         db.insertOrThrow(Action.TABLE_NAME, null, values);
         List<JSONObject> seen = new ArrayList<>();
@@ -127,12 +127,40 @@ public class PushDataEmdTest {
                 .pushPendingForTest(context);
         JSONObject e = seen.get(0);
         assertEquals(3L, e.getLong("em_type"));
-        assertEquals(2000L, e.getLong("em_time"));
-        assertEquals(1000L, e.getLong("em_start_time"));
+        assertEquals(1_800_000_002_000L, e.getLong("em_time"));
+        assertEquals(1_800_000_001_000L, e.getLong("em_start_time"));
         assertFalse(e.has("em_time_start"));
         assertEquals(42L, e.getLong("em_added_count"));
         assertFalse(e.has("em_removed_count"));
         assertTrue(e.get("em_type") instanceof Number);
+    }
+
+    @Test public void eventsCapturedBeforeConsentAreDiscardedAndNeverSent() throws Exception {
+        // Consent accepted at 1_700_000_000_000 (EmdTestSupport); legacy rows from an older version.
+        insertAt(1_600_000_000_000L);
+        insertAt(1_699_999_999_999L);
+        insertAt(null);
+        insert(2);
+        List<Long> sentTimes = new ArrayList<>();
+        new PushData(p -> {
+            for (int i = 0; i < p.length(); i++) sentTimes.add(p.getJSONObject(i).getLong("em_time"));
+            return PushOutcome.ACCEPTED;
+        }, () -> true).pushPendingForTest(context);
+        assertEquals(2, sentTimes.size());
+        for (Long t : sentTimes) assertTrue(t >= 1_700_000_000_000L);
+        assertEquals(0, count("em_time IS NULL OR em_time<1700000000000"));
+        assertEquals(2, count("sync_status='SENT'"));
+    }
+
+    @Test public void consentAcceptancePurgeKeepsLaterAndAcknowledgedEvents() throws Exception {
+        insertAt(1_000L);
+        insertAt(5_000L);
+        db.execSQL("UPDATE " + Action.TABLE_NAME + " SET sync_status='SENT' WHERE em_time=5000");
+        insertAt(9_000L);
+        PushData.purgeEventsBeforeConsent(context, 8_000L);
+        assertEquals(0, count("em_time=1000"));
+        assertEquals(1, count("em_time=5000 AND sync_status='SENT'"));
+        assertEquals(1, count("em_time=9000"));
     }
 
     @Test public void consentWithdrawalDiscardsLocalEvents() throws Exception {
@@ -142,6 +170,15 @@ public class PushDataEmdTest {
         assertEquals(0, count("1=1"));
         assertFalse(EmdDeviceStore.hasConsent(context));
         assertFalse(new EmdDeviceStore(context).isRegistered());
+    }
+
+    private void insertAt(Long time) {
+        ContentValues values = new ContentValues();
+        values.put(Action.FIELD_TYPE_NAME, 16);
+        if (time == null) values.putNull(Action.FIELD_TIME_NAME);
+        else values.put(Action.FIELD_TIME_NAME, time);
+        values.put(Action.FIELD_ADDED_NAME, 1);
+        assertTrue(db.insertOrThrow(Action.TABLE_NAME, null, values) > 0);
     }
 
     private void insert(int amount) {

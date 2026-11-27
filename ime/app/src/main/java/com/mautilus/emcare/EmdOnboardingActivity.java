@@ -70,7 +70,10 @@ public class EmdOnboardingActivity extends AppCompatActivity {
         consentBox.setOnCheckedChangeListener((b, checked) -> accept.setEnabled(checked));
         accept.setOnClickListener(v -> {
             if (!consentBox.isChecked()) return;
-            mStore.acceptConsent(System.currentTimeMillis());
+            long acceptedAt = System.currentTimeMillis();
+            mStore.acceptConsent(acceptedAt);
+            Context app = getApplicationContext();
+            EXECUTOR.execute(() -> PushData.purgeEventsBeforeConsent(app, acceptedAt));
             refresh();
         });
         findViewById(R.id.emboard_consent_policy_link).setOnClickListener(v ->
