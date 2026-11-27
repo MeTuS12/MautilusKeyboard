@@ -32,7 +32,7 @@ public final class EmdTestSupport {
 
     public static EmdDeviceStore completeOnboarding(Context context) throws Exception {
         EmdDeviceStore store = grantConsent(context);
-        store.saveRegistrationData("STUDY-1", "Dr. Test", "P-001", "");
+        store.saveRegistrationData("STUDY-1", "DR-TEST-01", "P-001", "");
         store.saveCredentials("dev-123", "tok-secret", "KEY-ABC", EmdDeviceStore.STATUS_PENDING);
         return store;
     }

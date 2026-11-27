@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- PENDING QA/DPO: replace with the official EMBoard privacy policy URL before release. -->
-    <string name="emboard_privacy_policy_url" translatable="false">https://mautilus.org/</string>
+    <!-- Privacy policy shared with EMCare (Mautilus). Change only via DOC-CHG / QA-DPO approval. -->
+    <string name="emboard_privacy_policy_url" translatable="false">https://mautilus.org/politica-de-privacidad/</string>
 
     <string name="emboard_onboarding_title">EMBoard – data collection</string>
     <string name="emboard_consent_heading">Information and consent</string>
@@ -13,13 +13,15 @@
 
     <string name="emboard_register_heading">Device registration</string>
     <string name="emboard_register_intro">Enter the data provided by your study team. They are needed to register this device in EMData.</string>
-    <string name="emboard_register_study">Study</string>
-    <string name="emboard_register_doctor">Doctor</string>
+    <string name="emboard_register_study">Study code</string>
+    <string name="emboard_register_doctor">Doctor code</string>
     <string name="emboard_register_participant">Participant reference</string>
     <string name="emboard_register_emca_key">EMCare key detected: %1$s</string>
     <string name="emboard_register_button">Register device</string>
     <string name="emboard_register_in_progress">Registering…</string>
     <string name="emboard_register_missing_fields">All fields are required.</string>
+    <string name="emboard_register_invalid_codes">Study and doctor codes must have 4 to 32 characters: letters, digits and hyphens (for example ST-2026-01). Check the codes given by your study team.</string>
+    <string name="emboard_register_not_authorised">The study or doctor code is not authorised in EMData. Check the codes with your study team.</string>
     <string name="emboard_register_failed">Registration failed (%1$s). Check your connection and try again.</string>
     <string name="emboard_register_not_configured">EMData endpoint is not configured in this build.</string>
 

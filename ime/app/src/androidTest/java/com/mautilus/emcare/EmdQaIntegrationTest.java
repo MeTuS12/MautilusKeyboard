@@ -14,8 +14,10 @@ import org.junit.runner.RunWith;
 
 /**
  * Integration test of the real EMBoard client against the EMData QA environment (debug build,
- * BuildConfig.EMD_BASE_URL). It registers a disposable QA device (study "EMB-QA-AUTOTEST"), checks
- * the Keystore-protected credentials and pushes one synthetic event.
+ * BuildConfig.EMD_BASE_URL). It registers a disposable QA device, checks the Keystore-protected
+ * credentials and pushes one synthetic event. Since EMD v1.0.r2 the study must exist in QA, be
+ * active and list the doctor: defaults EMB-QA-AUTOTEST / DR-EMB-QA-0001, overridable with the
+ * instrumentation arguments {@code emdQaStudy} and {@code emdQaDoctor}.
  *
  * <p>Opt-in only, so regular instrumentation runs never create records in EMData:
  * {@code -Pandroid.testInstrumentationRunnerArguments.emdQa=true}. Use a disposable emulator.
@@ -32,7 +34,10 @@ public class EmdQaIntegrationTest {
         EmdDeviceStore store = new EmdDeviceStore(context);
         store.withdrawConsent();
         store.acceptConsent(System.currentTimeMillis());
-        store.saveRegistrationData("EMB-QA-AUTOTEST", "QA automated test", "EMB-QA-" + System.currentTimeMillis(), "");
+        android.os.Bundle args = InstrumentationRegistry.getArguments();
+        String study = args.getString("emdQaStudy", "EMB-QA-AUTOTEST");
+        String doctor = args.getString("emdQaDoctor", "DR-EMB-QA-0001");
+        store.saveRegistrationData(study, doctor, "EMB-QA-" + System.currentTimeMillis(), "");
 
         EmdClient client = new EmdClient();
         EmdClient.RegistrationResult reg = client.register(store);

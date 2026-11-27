@@ -10,13 +10,15 @@
 
     <string name="emboard_register_heading">Registro del dispositivo</string>
     <string name="emboard_register_intro">Introduce los datos que te ha dado el equipo del estudio. Son necesarios para registrar este dispositivo en EMData.</string>
-    <string name="emboard_register_study">Estudio</string>
-    <string name="emboard_register_doctor">Médico</string>
+    <string name="emboard_register_study">Código del estudio</string>
+    <string name="emboard_register_doctor">Código del médico</string>
     <string name="emboard_register_participant">Referencia del participante</string>
     <string name="emboard_register_emca_key">Clave de EMCare detectada: %1$s</string>
     <string name="emboard_register_button">Registrar dispositivo</string>
     <string name="emboard_register_in_progress">Registrando…</string>
     <string name="emboard_register_missing_fields">Todos los campos son obligatorios.</string>
+    <string name="emboard_register_invalid_codes">Los códigos de estudio y médico deben tener entre 4 y 32 caracteres: letras, números y guiones (por ejemplo ST-2026-01). Revisa los códigos que te ha dado el equipo del estudio.</string>
+    <string name="emboard_register_not_authorised">El código de estudio o de médico no está autorizado en EMData. Confírmalos con el equipo del estudio.</string>
     <string name="emboard_register_failed">No se pudo registrar (%1$s). Comprueba la conexión y vuelve a intentarlo.</string>
     <string name="emboard_register_not_configured">El servidor EMData no está configurado en esta versión.</string>
 

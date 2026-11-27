@@ -15,7 +15,7 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-/** EMD v1.0.r1 device API contract, using a fake HTTP client. */
+/** EMD v1.0.r2 device API contract, using a fake HTTP client. */
 @RunWith(AnySoftKeyboardRobolectricTestRunner.class)
 public class EmdClientTest {
     private static final String BASE = "https://emd.test";
@@ -51,7 +51,7 @@ public class EmdClientTest {
 
     @Test public void registerSendsInitialDataAndStoresCredentials() throws Exception {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("STUDY-1", "Dr. Who", "P-007", "EMCA-KEY-1");
+        store.saveRegistrationData(" study-1 ", "dr-who-01", "P-007", "EMCA-KEY-1");
         http.next = new HttpClient.Response(201,
                 "{\"device_id\":\"d1\",\"device_token\":\"t1\",\"key\":\"SRV-KEY\",\"status\":\"pending\"}");
 
@@ -60,7 +60,7 @@ public class EmdClientTest {
         assertEquals(BASE + "/api/v1/register-device", http.urls.get(0));
         JSONObject body = new JSONObject(http.bodies.get(0));
         assertEquals("STUDY-1", body.getString("study"));
-        assertEquals("Dr. Who", body.getString("doctor"));
+        assertEquals("DR-WHO-01", body.getString("doctor"));
         assertEquals("P-007", body.getString("participant_reference"));
         assertEquals("EMCA-KEY-1", body.getString("existing_key"));
         JSONObject device = body.getJSONObject("device");
@@ -81,7 +81,7 @@ public class EmdClientTest {
 
     @Test public void registerOmitsExistingKeyWhenNoEmcaKey() throws Exception {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("S", "D", "P", "");
+        store.saveRegistrationData("ST-0001", "DR-0001", "P", "");
         http.next = new HttpClient.Response(201, "{\"device_id\":\"d\",\"device_token\":\"t\",\"key\":\"k\",\"status\":\"pending\"}");
         assertTrue(client.register(store).ok);
         assertFalse(new JSONObject(http.bodies.get(0)).has("existing_key"));
@@ -91,21 +91,21 @@ public class EmdClientTest {
 
     @Test public void registerRequiresAllInitialData() {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("S", "", "P", "");
+        store.saveRegistrationData("ST-0001", "", "P", "");
         assertFalse(client.register(store).ok);
         assertTrue(http.urls.isEmpty());
     }
 
     @Test public void registerFailsClosedWithoutEndpoint() {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("S", "D", "P", "");
+        store.saveRegistrationData("ST-0001", "DR-0001", "P", "");
         assertFalse(new EmdClient(http, "").register(store).ok);
         assertTrue(http.urls.isEmpty());
     }
 
     @Test public void registerHttpErrorKeepsDeviceUnregistered() {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("S", "D", "P", "");
+        store.saveRegistrationData("ST-0001", "DR-0001", "P", "");
         http.next = new HttpClient.Response(503, "");
         EmdClient.RegistrationResult r = client.register(store);
         assertFalse(r.ok);
@@ -115,13 +115,81 @@ public class EmdClientTest {
 
     @Test public void registerRejectsIncompleteResponse() {
         EmdDeviceStore store = new EmdDeviceStore(context);
-        store.saveRegistrationData("S", "D", "P", "");
+        store.saveRegistrationData("ST-0001", "DR-0001", "P", "");
         http.next = new HttpClient.Response(201, "{\"device_id\":\"d\"}");
         assertFalse(client.register(store).ok);
         assertFalse(store.isRegistered());
     }
 
+    @Test public void registerRejectsInvalidCodeFormatWithoutNetwork() {
+        EmdDeviceStore store = new EmdDeviceStore(context);
+        store.saveRegistrationData("ST-0001", "Dr. Test", "P", "");
+        EmdClient.RegistrationResult r = client.register(store);
+        assertFalse(r.ok);
+        assertEquals(0, r.httpStatus);
+        assertTrue(http.urls.isEmpty());
+        assertFalse(store.isRegistered());
+    }
+
+    @Test public void registerNotAuthorisedStudyOrDoctorKeepsDeviceUnregistered() {
+        EmdDeviceStore store = new EmdDeviceStore(context);
+        store.saveRegistrationData("ST-0001", "DR-9999", "P", "");
+        http.next = new HttpClient.Response(403, "{\"status\":\"KO\",\"error\":\"study or doctor not authorised\"}");
+        EmdClient.RegistrationResult r = client.register(store);
+        assertFalse(r.ok);
+        assertEquals(EmdClient.HTTP_NOT_AUTHORISED, r.httpStatus);
+        assertEquals("study or doctor not authorised", r.error);
+        assertFalse(store.isRegistered());
+    }
+
+    @Test public void registerSendsOptionalOsVersionAndDeviceModel() throws Exception {
+        EmdDeviceStore store = new EmdDeviceStore(context);
+        store.saveRegistrationData("ST-0001", "DR-0001", "P", "");
+        http.next = new HttpClient.Response(201, "{\"device_id\":\"d\",\"device_token\":\"t\",\"key\":\"k\",\"status\":\"pending\"}");
+        assertTrue(client.register(store).ok);
+        JSONObject body = new JSONObject(http.bodies.get(0));
+        assertEquals(EmdConfig.metaValue(android.os.Build.VERSION.RELEASE), body.getString("os_version"));
+        String model = body.getString("device_model");
+        assertFalse(model.isEmpty());
+        assertTrue(model.length() <= EmdConfig.MAX_META_LEN);
+        assertEquals(EmdConfig.metaValue(EmdClient.deviceModel()), model);
+    }
+
+    @Test public void enrolmentCodeFormatMatchesEmd() {
+        assertTrue(EmdConfig.isValidCode("ST-PMAN-LOC1"));
+        assertTrue(EmdConfig.isValidCode("DR-0001"));
+        assertTrue(EmdConfig.isValidCode("ABCD"));
+        assertTrue(EmdConfig.isValidCode(repeat('A', 32)));
+        assertEquals("ST-PMAN-LOC1", EmdConfig.normalizeCode("  st-pman-loc1 "));
+        assertFalse(EmdConfig.isValidCode("ABC"));
+        assertFalse(EmdConfig.isValidCode(repeat('A', 33)));
+        assertFalse(EmdConfig.isValidCode("ST_PMAN_LOC1"));
+        assertFalse(EmdConfig.isValidCode("-STPMAN"));
+        assertFalse(EmdConfig.isValidCode(EmdConfig.normalizeCode("Dr. Test")));
+        assertFalse(EmdConfig.isValidCode(""));
+        assertFalse(EmdConfig.isValidCode(null));
+    }
+
+    @Test public void metadataValuesAreSanitizedAndBounded() {
+        assertEquals("1.4.2", EmdConfig.metaValue(" 1.4.2 "));
+        assertEquals("ab", EmdConfig.metaValue("a\u0007b"));
+        assertEquals("", EmdConfig.metaValue(null));
+        assertEquals("", EmdConfig.metaValue("   "));
+        assertEquals(EmdConfig.MAX_META_LEN, EmdConfig.metaValue(repeat('x', 65)).length());
+    }
+
     // ---- push ----
+
+    @Test public void pushSendsAppVersionAndIntegerBuild() throws Exception {
+        EmdDeviceStore store = EmdTestSupport.completeOnboarding(context);
+        http.next = new HttpClient.Response(200, "{\"status\":\"OK\",\"stored\":1,\"key\":\"KEY-ABC\"}");
+        client.push(store, new JSONArray().put(new JSONObject().put("em_type", 16).put("em_time", 1L)));
+        JSONObject body = new JSONObject(http.bodies.get(0));
+        assertEquals(EmdConfig.metaValue(com.menny.android.anysoftkeyboard.BuildConfig.VERSION_NAME),
+                body.getString("app_version"));
+        assertTrue(body.get("app_build") instanceof Integer);
+        assertEquals(com.menny.android.anysoftkeyboard.BuildConfig.VERSION_CODE, body.getInt("app_build"));
+    }
 
     @Test public void pushUsesDeviceCredentialsAndJsonWithoutKey() throws Exception {
         EmdDeviceStore store = EmdTestSupport.completeOnboarding(context);
@@ -174,5 +242,11 @@ public class EmdClientTest {
         assertEquals("https://a.b", EmdConfig.normalize(" https://a.b/ "));
         assertEquals("", EmdConfig.normalize("http://a.b"));
         assertEquals("", EmdConfig.normalize(null));
+    }
+
+    private static String repeat(char c, int n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < n; i++) sb.append(c);
+        return sb.toString();
     }
 }

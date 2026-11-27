@@ -91,8 +91,8 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/emboard_register_study"
                 android:importantForAutofill="no"
-                android:inputType="text"
-                android:maxLength="200" />
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="32" />
 
             <EditText
                 android:id="@+id/emboard_register_doctor"
@@ -100,8 +100,8 @@
                 android:layout_height="wrap_content"
                 android:hint="@string/emboard_register_doctor"
                 android:importantForAutofill="no"
-                android:inputType="textPersonName"
-                android:maxLength="200" />
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:maxLength="32" />
 
             <EditText
                 android:id="@+id/emboard_register_participant"

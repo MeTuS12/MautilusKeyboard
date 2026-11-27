@@ -128,11 +128,15 @@ public class EmdOnboardingActivity extends AppCompatActivity {
     }
 
     private void register() {
-        String study = text(R.id.emboard_register_study);
-        String doctor = text(R.id.emboard_register_doctor);
+        String study = EmdConfig.normalizeCode(text(R.id.emboard_register_study));
+        String doctor = EmdConfig.normalizeCode(text(R.id.emboard_register_doctor));
         String participant = text(R.id.emboard_register_participant);
         if (study.isEmpty() || doctor.isEmpty() || participant.isEmpty()) {
             showRegisterError(getString(R.string.emboard_register_missing_fields));
+            return;
+        }
+        if (!EmdConfig.isValidCode(study) || !EmdConfig.isValidCode(doctor)) {
+            showRegisterError(getString(R.string.emboard_register_invalid_codes));
             return;
         }
         Object tag = findViewById(R.id.emboard_register_emca_key).getTag();
@@ -152,6 +156,10 @@ public class EmdOnboardingActivity extends AppCompatActivity {
                     refresh();
                     // Send anything captured since consent was given.
                     ActionTracker.ForcePush(getApplicationContext());
+                } else if (result.httpStatus == EmdClient.HTTP_NOT_AUTHORISED) {
+                    showRegisterError(getString(R.string.emboard_register_not_authorised));
+                } else if (result.httpStatus == 400) {
+                    showRegisterError(getString(R.string.emboard_register_invalid_codes));
                 } else {
                     String reason = result.httpStatus > 0 ? "HTTP " + result.httpStatus : result.error;
                     showRegisterError(getString(R.string.emboard_register_failed, reason));

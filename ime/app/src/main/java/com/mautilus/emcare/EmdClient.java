@@ -12,9 +12,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Client of the EMData v1.0.r1 device API: device registration (handshake) and authenticated
- * push. Contract: {@code POST /api/v1/register-device} → 201 {device_id, device_token, key,
- * status}; {@code POST /api/v1/push} with {@code X-Device-ID} + {@code Authorization: Bearer}.
+ * Client of the EMData v1.0.r2 device API: device registration (handshake) and authenticated
+ * push. Contract: {@code POST /api/v1/register-device} {study, doctor, participant_reference,
+ * device, os_version?, device_model?} → 201 {device_id, device_token, key, status}; 400 invalid
+ * code format, 403 study/doctor not authorised; {@code POST /api/v1/push} with {@code
+ * X-Device-ID} + {@code Authorization: Bearer} and {data, app_version?, app_build?}.
  */
 public class EmdClient {
     private static final String TAG = "EMBoardEmd";
@@ -35,6 +37,9 @@ public class EmdClient {
         /** 400 or other 4xx: payload rejected; retained, not retried in a loop. */
         REJECTED
     }
+
+    /** Registration rejected because study or doctor is not authorised in EMD (HTTP 403). */
+    public static final int HTTP_NOT_AUTHORISED = 403;
 
     public static final class RegistrationResult {
         public final boolean ok;
@@ -97,11 +102,18 @@ public class EmdClient {
         if (!store.hasRegistrationData()) return new RegistrationResult(false, 0, "missing registration data");
         try {
             JSONObject body = new JSONObject();
-            body.put("study", store.study());
-            body.put("doctor", store.doctor());
+            String study = EmdConfig.normalizeCode(store.study());
+            String doctor = EmdConfig.normalizeCode(store.doctor());
+            if (!EmdConfig.isValidCode(study) || !EmdConfig.isValidCode(doctor)) {
+                return new RegistrationResult(false, 0, "invalid study or doctor code");
+            }
+            body.put("study", study);
+            body.put("doctor", doctor);
             body.put("participant_reference", store.participantReference());
             if (!store.existingKey().isEmpty()) body.put("existing_key", store.existingKey());
             body.put("device", deviceMetadata(store));
+            putMeta(body, "os_version", Build.VERSION.RELEASE);
+            putMeta(body, "device_model", deviceModel());
             HttpClient.Response r = http.postJson(baseUrl + EmdConfig.PATH_REGISTER,
                     new HashMap<>(), body.toString());
             if (r.status != 201 && r.status != 200) {
@@ -132,6 +144,8 @@ public class EmdClient {
             JSONObject body = new JSONObject();
             // No "key": EMD binds the batch to the device's server-side subject key.
             body.put("data", events);
+            putMeta(body, "app_version", BuildConfig.VERSION_NAME);
+            body.put("app_build", BuildConfig.VERSION_CODE);
             Map<String, String> headers = new HashMap<>();
             headers.put("X-Device-ID", deviceId);
             headers.put("Authorization", "Bearer " + token);
@@ -147,6 +161,23 @@ public class EmdClient {
             Log.w(TAG, "Push failed: " + e.getClass().getSimpleName());
             return PushOutcome.RETRY;
         }
+    }
+
+    /** "Manufacturer Model", without repeating the manufacturer when the model already has it. */
+    static String deviceModel() {
+        String manufacturer = Build.MANUFACTURER == null ? "" : Build.MANUFACTURER.trim();
+        String model = Build.MODEL == null ? "" : Build.MODEL.trim();
+        if (manufacturer.isEmpty()
+                || model.toLowerCase(java.util.Locale.ROOT)
+                        .startsWith(manufacturer.toLowerCase(java.util.Locale.ROOT))) {
+            return model;
+        }
+        return manufacturer + " " + model;
+    }
+
+    private static void putMeta(JSONObject body, String name, String raw) throws Exception {
+        String value = EmdConfig.metaValue(raw);
+        if (!value.isEmpty()) body.put(name, value);
     }
 
     static PushOutcome classify(HttpClient.Response r) {

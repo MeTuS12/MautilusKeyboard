@@ -69,6 +69,23 @@ public class EmdOnboardingActivityTest {
         }
     }
 
+    @Test public void invalidStudyOrDoctorCodeIsReportedWithoutNetwork() {
+        EmdTestSupport.grantConsent(context);
+        try (ActivityController<EmdOnboardingActivity> c =
+                     Robolectric.buildActivity(EmdOnboardingActivity.class).setup()) {
+            EmdOnboardingActivity a = c.get();
+            ((android.widget.EditText) a.findViewById(R.id.emboard_register_study)).setText("ST-0001");
+            ((android.widget.EditText) a.findViewById(R.id.emboard_register_doctor)).setText("Dr. Test");
+            ((android.widget.EditText) a.findViewById(R.id.emboard_register_participant)).setText("P-1");
+            a.findViewById(R.id.emboard_register_button).performClick();
+            TextView error = a.findViewById(R.id.emboard_register_error);
+            assertEquals(View.VISIBLE, error.getVisibility());
+            assertEquals(a.getString(R.string.emboard_register_invalid_codes), error.getText().toString());
+            assertFalse(new EmdDeviceStore(context).isRegistered());
+            assertFalse(new EmdDeviceStore(context).hasRegistrationData());
+        }
+    }
+
     @Test public void registeredDeviceShowsAssignedKeyForAdminValidation() throws Exception {
         EmdTestSupport.completeOnboarding(context);
         try (ActivityController<EmdOnboardingActivity> c =
